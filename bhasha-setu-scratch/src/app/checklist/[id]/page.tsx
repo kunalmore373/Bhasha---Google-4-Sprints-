@@ -55,6 +55,96 @@ export default function ChecklistDetailPage() {
     };
   }, [id]);
 
+  const compositeSpatialGhostFill = useCallback(
+    async (
+      originalDataUrl: string,
+      annotations: Array<{
+        kind: "fill" | "trap" | "sign";
+        label: string;
+        text: string;
+        box: [number, number, number, number];
+      }>,
+    ): Promise<string> => {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.naturalWidth || 900;
+          canvas.height = img.naturalHeight || 1220;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Canvas unavailable"));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          for (const ann of annotations) {
+            const [ymin, xmin, ymax, xmax] = ann.box;
+            const x = (xmin / 1000) * canvas.width;
+            const y = (ymin / 1000) * canvas.height;
+            const w = Math.max(24, ((xmax - xmin) / 1000) * canvas.width);
+            const h = Math.max(20, ((ymax - ymin) / 1000) * canvas.height);
+
+            if (ann.kind === "fill") {
+              ctx.fillStyle = "rgba(37, 99, 235, 0.08)";
+              ctx.fillRect(x, y, w, h);
+              ctx.strokeStyle = "#2563EB";
+              ctx.lineWidth = Math.max(2, canvas.width * 0.0025);
+              ctx.strokeRect(x, y, w, h);
+
+              const fontSize = Math.max(14, Math.min(26, Math.round(h * 0.56)));
+              ctx.font = `bold ${fontSize}px "Comic Sans MS", "Segoe Print", "Courier New", monospace`;
+              ctx.fillStyle = "#1D4ED8";
+              ctx.textBaseline = "middle";
+              ctx.fillText(ann.text.toUpperCase(), x + 10, y + h / 2, w - 16);
+            } else if (ann.kind === "trap") {
+              ctx.fillStyle = "rgba(220, 38, 38, 0.16)";
+              ctx.fillRect(x, y, w, h);
+              ctx.strokeStyle = "#DC2626";
+              ctx.lineWidth = Math.max(3, canvas.width * 0.004);
+              ctx.strokeRect(x, y, w, h);
+
+              const badgeText = `⚠ ${ann.text || "CHECK TRAP"}`;
+              const bFont = Math.max(12, Math.round(canvas.width * 0.015));
+              ctx.font = `bold ${bFont}px Arial, sans-serif`;
+              const tw = Math.min(w, ctx.measureText(badgeText).width + 18);
+              const bh = bFont + 10;
+              const by = Math.max(4, y - bh - 2);
+              ctx.fillStyle = "#DC2626";
+              ctx.fillRect(x, by, tw, bh);
+              ctx.fillStyle = "#FFFFFF";
+              ctx.textBaseline = "middle";
+              ctx.fillText(badgeText, x + 8, by + bh / 2, tw - 14);
+            } else if (ann.kind === "sign") {
+              ctx.fillStyle = "rgba(16, 185, 129, 0.12)";
+              ctx.fillRect(x, y, w, h);
+              ctx.strokeStyle = "#059669";
+              ctx.lineWidth = Math.max(3.5, canvas.width * 0.0045);
+              ctx.strokeRect(x, y, w, h);
+
+              const badgeText = `✓ ${ann.text || "SIGN HERE"}`;
+              const bFont = Math.max(13, Math.round(canvas.width * 0.016));
+              ctx.font = `bold ${bFont}px Arial, sans-serif`;
+              const tw = ctx.measureText(badgeText).width + 18;
+              const bh = bFont + 10;
+              const by = Math.max(4, y - bh - 2);
+              ctx.fillStyle = "#059669";
+              ctx.fillRect(x, by, tw, bh);
+              ctx.fillStyle = "#FFFFFF";
+              ctx.textBaseline = "middle";
+              ctx.fillText(badgeText, x + 8, by + bh / 2);
+            }
+          }
+
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.onerror = () => reject(new Error("Could not load original form image"));
+        img.src = originalDataUrl;
+      });
+    },
+    [],
+  );
+
   const handleGenerateGhostFill = useCallback(async (target: FormChecklistRecord) => {
     if (!target.originalFrameDataUrl) return;
     setGeneratingGhost(true);
@@ -71,13 +161,25 @@ export default function ChecklistDetailPage() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ghostFillImageDataUrl) {
+      if (!res.ok) {
         throw new Error(data.error || "Ghost-Fill generation failed");
+      }
+
+      let finalImageUrl: string | null = data.ghostFillImageDataUrl ?? null;
+      if (!finalImageUrl && Array.isArray(data.ghostFillAnnotations) && data.ghostFillAnnotations.length > 0) {
+        finalImageUrl = await compositeSpatialGhostFill(
+          target.originalFrameDataUrl,
+          data.ghostFillAnnotations,
+        );
+      }
+
+      if (!finalImageUrl) {
+        throw new Error("No Ghost-Fill overlay returned");
       }
 
       setRecord((prev) => {
         if (!prev) return prev;
-        const updated = { ...prev, ghostFillImageDataUrl: data.ghostFillImageDataUrl };
+        const updated = { ...prev, ghostFillImageDataUrl: finalImageUrl };
         void saveChecklistRecord(updated);
         return updated;
       });
@@ -86,7 +188,7 @@ export default function ChecklistDetailPage() {
     } finally {
       setGeneratingGhost(false);
     }
-  }, []);
+  }, [compositeSpatialGhostFill]);
 
   const handleGenerateAudio = useCallback(async (target: FormChecklistRecord) => {
     setGeneratingAudio(true);
