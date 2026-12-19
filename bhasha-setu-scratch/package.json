@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --import ./scripts/ts-alias-loader.mjs --test scripts/test-phase4.mjs"
+    "test": "node --import ./scripts/ts-alias-loader.mjs --test scripts/test-phase4.mjs scripts/test-phase5.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
