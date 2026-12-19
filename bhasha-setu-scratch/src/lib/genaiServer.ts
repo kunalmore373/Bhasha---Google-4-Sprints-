@@ -2,8 +2,17 @@ import { GoogleGenAI } from "@google/genai";
 
 let cachedClient: GoogleGenAI | null = null;
 let cachedKey: string | null = null;
+let testClientOverride: GoogleGenAI | null = null;
+
+export function setGenAIClientForTesting(client: GoogleGenAI | null): void {
+  testClientOverride = client;
+}
 
 export function getGenAIClient(): GoogleGenAI {
+  if (testClientOverride) {
+    return testClientOverride;
+  }
+
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === "your_paid_gemini_api_key_here") {
     throw new Error(

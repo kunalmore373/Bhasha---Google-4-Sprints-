@@ -29,11 +29,19 @@ export async function POST(request: Request) {
       api_version: "v1beta",
     } as never);
 
+    if (!interaction?.id) {
+      throw new Error("Gemini Live interaction creation returned no session ID");
+    }
+
     const expireTime = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     const token = await ai.interactions.authTokens.create(interaction.id, {
       expire_time: expireTime,
       api_version: "v1beta",
     } as never);
+
+    if (!token?.auth_token) {
+      throw new Error("Gemini Live authTokens.create returned no ephemeral token");
+    }
 
     return NextResponse.json({
       interactionId: interaction.id,

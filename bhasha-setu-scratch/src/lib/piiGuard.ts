@@ -8,7 +8,10 @@ export interface PiiScanResult {
 const AADHAAR_REGEX = /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g;
 const PAN_REGEX = /\b[A-Z]{5}\d{4}[A-Z]\b/gi;
 const CARD_REGEX = /\b(?:\d{4}[\s-]?){3}\d{4}\b/g;
-const CVV_REGEX = /\b(?:cvv|pin|otp)[\s:=-]*\d{3,6}\b/gi;
+// Match CVV/CVC (3-4 digits), OTP (4-8 digits), explicit ATM/Bank/UPI/MPIN (4-6 digits),
+// or bare 4-digit PIN — without falsely wiping out 6-digit Indian Postal PIN codes (e.g. "PIN: 413102").
+const SECRET_CODE_REGEX =
+  /\b(?:(?:cvv|cvc)[\s:=#-]*\d{3,4}|(?:otp|one[\s-]?time[\s-]?password)[\s:=#-]*\d{4,8}|(?:(?:atm|bank|upi|card|debit|credit)[\s-]*pin|mpin)[\s:=#-]*\d{4,6}|pin(?!\s*code)[\s:=#-]*\d{4}(?!\d))\b/gi;
 
 export function scanAndMaskPii(input: string): PiiScanResult {
   if (!input) {
@@ -39,7 +42,7 @@ export function scanAndMaskPii(input: string): PiiScanResult {
     return `${match.slice(0, 2).toUpperCase()}XXX${match.slice(-2).toUpperCase()}`;
   });
 
-  redacted = redacted.replace(CVV_REGEX, () => {
+  redacted = redacted.replace(SECRET_CODE_REGEX, () => {
     detected.add("PIN/CVV/OTP");
     count++;
     return "[REDACTED-SECRET]";
