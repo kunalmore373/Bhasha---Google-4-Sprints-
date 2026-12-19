@@ -1,0 +1,13 @@
+{
+  "name": "Bhasha-Setu – Vernacular Paperwork Guardian",
+  "short_name": "Bhasha-Setu",
+  "description": "Real-Time Marathi, Hindi & Hinglish Paperwork Co-Pilot with Calibrated Trap Shield and Ghost-Fill Visual Copy Guide.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090D16",
+  "theme_color": "#F97316",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
