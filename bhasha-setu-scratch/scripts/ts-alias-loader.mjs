@@ -11,6 +11,12 @@ registerHooks({
     if (specifier === "next/server") {
       return nextResolve("next/server.js", context);
     }
+    if (specifier === "next/link") {
+      return nextResolve("next/link.js", context);
+    }
+    if (specifier === "next/navigation") {
+      return nextResolve("next/navigation.js", context);
+    }
     if (specifier.startsWith("@/")) {
       const subPath = specifier.slice(2);
       const base = resolve(projectRoot, "src", subPath);

@@ -1,4 +1,48 @@
-import type { DemoFormSpec } from "./types";
+import type { ChecklistField, DemoFormSpec, LanguageCode } from "./types";
+
+export function buildOfflineFallbackFields(
+  activeDemo: DemoFormSpec | undefined,
+  language: LanguageCode,
+): ChecklistField[] {
+  const defaultGuidance =
+    language === "mr"
+      ? "मोठ्या इंग्रजी अक्षरांत (CAPITAL LETTERS) बॉक्सच्या आत स्वच्छ लिहा."
+      : language === "hi"
+        ? "बड़े अंग्रेज़ी अक्षरों (CAPITAL LETTERS) में बॉक्स के अंदर साफ़ लिखें।"
+        : "Write neatly in CAPITAL BLOCK LETTERS strictly inside the printed box.";
+
+  if (activeDemo?.defaultUserValues) {
+    return Object.entries(activeDemo.defaultUserValues).map(([key, val], idx) => ({
+      label: `${idx + 1}. ${key.replace(/([A-Z])/g, " $1").toUpperCase()}`,
+      suggestedValue: val,
+      guidance: defaultGuidance,
+    }));
+  }
+
+  return [
+    {
+      label: "1. APPLICANT FULL NAME",
+      suggestedValue: "",
+      guidance: defaultGuidance,
+      warning: "Match exact spelling on Aadhaar / Passbook (no initials)",
+    },
+    {
+      label: "2. ADDRESS & POSTAL PIN CODE",
+      suggestedValue: "",
+      guidance: defaultGuidance,
+    },
+    {
+      label: "3. APPLICANT SIGNATURE / THUMBPRINT",
+      suggestedValue: "",
+      guidance:
+        language === "mr"
+          ? "फक्त दिलेल्या चौकटीतच सही करा; रेषेच्या बाहेर जाऊ देऊ नका."
+          : language === "hi"
+            ? "केवल निर्धारित बॉक्स के अंदर ही हस्ताक्षर करें।"
+            : "Sign strictly inside the designated signature box without touching borders.",
+    },
+  ];
+}
 
 export const DEMO_FORMS: DemoFormSpec[] = [
   {

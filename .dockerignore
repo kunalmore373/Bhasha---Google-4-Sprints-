@@ -1,0 +1,7 @@
+.git
+**/node_modules
+**/.next
+**/.env*
+*.pdf
+bhasha-setu
+bhasha-setu-scratch/scripts
