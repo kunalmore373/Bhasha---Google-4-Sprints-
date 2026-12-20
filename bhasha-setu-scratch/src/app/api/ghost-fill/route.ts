@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { getGenAIClient } from "@/lib/genaiServer";
+import { getGenAIClient, isUsingTestClient } from "@/lib/genaiServer";
+import { extractJsonObject, parseBase64Image, safeParseJsonBody } from "@/lib/apiHelpers";
+import { sanitizeChecklistForStorage } from "@/lib/piiGuard";
 import type { ChecklistField } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -14,42 +16,37 @@ export interface SpatialGhostAnnotation {
 }
 
 function parseAnnotationsJson(rawText: string): SpatialGhostAnnotation[] {
-  try {
-    const fenced = rawText.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    const cleaned = fenced ? fenced[1].trim() : rawText.trim();
-    const s = cleaned.indexOf("{");
-    const e = cleaned.lastIndexOf("}");
-    if (s === -1 || e === -1) return [];
-    const parsed = JSON.parse(cleaned.slice(s, e + 1)) as {
-      annotations?: Array<{
-        kind?: string;
-        label?: string;
-        text?: string;
-        box_2d?: number[];
-        box?: number[];
-      }>;
-    };
-    return (parsed.annotations ?? [])
-      .map((a) => {
-        const coords = a.box_2d ?? a.box;
-        if (!Array.isArray(coords) || coords.length !== 4) return null;
-        const kind = a.kind === "trap" || a.kind === "sign" ? a.kind : "fill";
-        return {
-          kind,
-          label: String(a.label ?? ""),
-          text: String(a.text ?? ""),
-          box: [
-            Math.max(0, Math.min(1000, Number(coords[0]) || 0)),
-            Math.max(0, Math.min(1000, Number(coords[1]) || 0)),
-            Math.max(0, Math.min(1000, Number(coords[2]) || 0)),
-            Math.max(0, Math.min(1000, Number(coords[3]) || 0)),
-          ] as [number, number, number, number],
-        };
-      })
-      .filter((x): x is SpatialGhostAnnotation => x !== null);
-  } catch {
-    return [];
-  }
+  const parsed = extractJsonObject(rawText) as {
+    annotations?: Array<{
+      kind?: string;
+      label?: string;
+      text?: string;
+      box_2d?: number[];
+      box?: number[];
+    }>;
+  } | null;
+
+  if (!parsed || !Array.isArray(parsed.annotations)) return [];
+
+  return parsed.annotations
+    .map((a) => {
+      if (!a || typeof a !== "object") return null;
+      const coords = a.box_2d ?? a.box;
+      if (!Array.isArray(coords) || coords.length !== 4) return null;
+      const kind = a.kind === "trap" || a.kind === "sign" ? a.kind : "fill";
+      return {
+        kind,
+        label: String(a.label ?? ""),
+        text: String(a.text ?? ""),
+        box: [
+          Math.max(0, Math.min(1000, Number(coords[0]) || 0)),
+          Math.max(0, Math.min(1000, Number(coords[1]) || 0)),
+          Math.max(0, Math.min(1000, Number(coords[2]) || 0)),
+          Math.max(0, Math.min(1000, Number(coords[3]) || 0)),
+        ] as [number, number, number, number],
+      };
+    })
+    .filter((x): x is SpatialGhostAnnotation => x !== null);
 }
 
 /**
@@ -60,38 +57,54 @@ function parseAnnotationsJson(rawText: string): SpatialGhostAnnotation[] {
  */
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as {
+    const parsedBody = await safeParseJsonBody<{
       imageBase64?: string;
       mimeType?: string;
       fields?: ChecklistField[];
       riskAlerts?: string[];
-    };
+    }>(request);
 
+    if (!parsedBody.ok) {
+      return NextResponse.json({ error: parsedBody.error }, { status: 400 });
+    }
+
+    const body = parsedBody.data;
     if (!body.imageBase64) {
       return NextResponse.json({ error: "imageBase64 is required for Ghost-Fill" }, { status: 400 });
     }
 
-    const cleanBase64 = body.imageBase64.includes(",")
-      ? body.imageBase64.split(",")[1]
-      : body.imageBase64;
-    const mimeType = body.mimeType || "image/jpeg";
+    const parsedImage = parseBase64Image(body.imageBase64, body.mimeType);
+    if (!parsedImage) {
+      return NextResponse.json(
+        { error: "Invalid or empty imageBase64 payload for Ghost-Fill" },
+        { status: 400 },
+      );
+    }
 
-    const fieldsList = (body.fields ?? [])
+    const safeFields = Array.isArray(body.fields)
+      ? sanitizeChecklistForStorage(
+          body.fields.filter((f): f is ChecklistField => Boolean(f && typeof f === "object")),
+        ).sanitized
+      : [];
+
+    const safeAlerts = Array.isArray(body.riskAlerts)
+      ? sanitizeChecklistForStorage(
+          body.riskAlerts.filter((t): t is string => typeof t === "string" && Boolean(t.trim())),
+        ).sanitized
+      : [];
+
+    const fieldsList = safeFields
       .slice(0, 6)
-      .map((f, i) => `${i + 1}. "${f.label}" -> write "${f.suggestedValue || "WRITE IN BLOCK LETTERS"}"`)
+      .map((f, i) => `${i + 1}. "${f.label || "Field"}" -> write "${f.suggestedValue || "WRITE IN BLOCK LETTERS"}"`)
       .join("\n");
 
-    const trapsList = (body.riskAlerts ?? [])
+    const trapsList = safeAlerts
       .slice(0, 4)
       .map((t) => `- ${t}`)
       .join("\n");
 
     const ai = getGenAIClient();
-
-    // 1. Try Paid-Tier Nano Banana 3 first (fast direct REST check to avoid 30s SDK retry delays on Free Tier 429)
-    try {
-      const apiKey = process.env.GEMINI_API_KEY?.trim() || "";
-      const editPrompt = `Edit this exact photographed Indian paper form to create a crystal-clear visual "Ghost-Fill Copy Guide":
+    const editPrompt = `Edit this exact photographed Indian paper form to create a crystal-clear visual "Ghost-Fill Copy Guide":
 1. KEEP the exact original document layout, headings, borders, and printed text completely intact.
 2. BLUE PEN GHOST-FILL: Inside each blank white input box, neatly write the exact suggested text in royal-blue handwritten BLOCK LETTERS:
 ${fieldsList || "- Write applicant details neatly in blue BLOCK LETTERS inside blank field boxes."}
@@ -99,48 +112,62 @@ ${fieldsList || "- Write applicant details neatly in blue BLOCK LETTERS inside b
 ${trapsList || "- Highlight risky clauses or pre-checked boxes in red."}
 4. GREEN SIGNATURE TARGETS: Draw bright GREEN outlines with "SIGN HERE" / "PHOTO HERE" badges around signature, thumbprint, or passport photo boxes.`;
 
-      const nbRes = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          model: "gemini-nano-banana-3",
-          input: [
-            { type: "text", text: editPrompt },
-            { type: "image", data: cleanBase64, mime_type: mimeType },
-          ],
-          response_format: {
-            type: "image",
-            mime_type: "image/png",
-            image_size: "1K",
+    // 1. Try Paid-Tier Nano Banana 3 first (fast direct REST check when real key is present, or via SDK client)
+    const apiKey = process.env.GEMINI_API_KEY?.trim() || "";
+    if (!isUsingTestClient() && apiKey && apiKey !== "your_paid_gemini_api_key_here") {
+      try {
+        const nbRes = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
           },
-        }),
-      });
+          body: JSON.stringify({
+            model: "gemini-nano-banana-3",
+            input: [
+              { type: "text", text: editPrompt },
+              { type: "image", data: parsedImage.data, mime_type: parsedImage.mimeType },
+            ],
+            response_format: {
+              type: "image",
+              mime_type: "image/png",
+              image_size: "1K",
+            },
+          }),
+          signal: AbortSignal.timeout(35_000),
+        });
 
-      if (nbRes.ok) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const nbData = (await nbRes.json()) as any;
-        for (const step of nbData.steps ?? []) {
-          if (step.type === "model_output") {
-            for (const block of step.content ?? []) {
-              if (block.type === "image" && block.data) {
-                const outMime = block.mime_type || "image/png";
-                return NextResponse.json({
-                  ghostFillImageDataUrl: `data:${outMime};base64,${block.data}`,
-                  model: "gemini-nano-banana-3",
-                });
+        if (nbRes.ok) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const nbData = (await nbRes.json()) as any;
+          const topImg = nbData?.output_image;
+          if (topImg?.data) {
+            const outMime = topImg.mime_type || "image/png";
+            return NextResponse.json({
+              ghostFillImageDataUrl: `data:${outMime};base64,${topImg.data}`,
+              model: "gemini-nano-banana-3",
+            });
+          }
+          for (const step of nbData?.steps ?? []) {
+            if (step?.type === "model_output") {
+              for (const block of step.content ?? []) {
+                if (block?.type === "image" && block.data) {
+                  const outMime = block.mime_type || "image/png";
+                  return NextResponse.json({
+                    ghostFillImageDataUrl: `data:${outMime};base64,${block.data}`,
+                    model: "gemini-nano-banana-3",
+                  });
+                }
               }
             }
           }
         }
+      } catch {
+        // Fall through cleanly to Spatial Vision Overlay
       }
-    } catch {
-      // Fall through cleanly to Spatial Vision Overlay
     }
 
-    // 2. Automatic Zero-Failure Spatial Vision Overlay via gemini-helium
+    // 2. Automatic Zero-Failure Spatial Vision Overlay via gemini-helium (or SDK client)
     const spatialPrompt = `You are a precision document layout analyzer. Look closely at this Indian paper form image and locate the exact 2D bounding boxes (normalized 0 to 1000 as [ymin, xmin, ymax, xmax]) for:
 - Every blank white input box where the citizen should write an answer (kind: "fill"), pairing it with the exact CAPITAL-LETTER value from:
 ${fieldsList || "1. Applicant Name -> RAMESH SHANKAR PATIL\n2. Village/City -> BARAMATI, PUNE 413102"}
@@ -159,12 +186,20 @@ Return ONLY valid JSON:
     const vision = await ai.interactions.create({
       model: "gemini-helium",
       input: [
-        { type: "image", data: cleanBase64, mime_type: mimeType },
+        { type: "image", data: parsedImage.data, mime_type: parsedImage.mimeType },
         { type: "text", text: spatialPrompt },
       ],
     } as never);
 
-    const annotations = parseAnnotationsJson(vision.output_text || "");
+    if (vision.output_image?.data) {
+      const outMime = vision.output_image.mime_type || "image/png";
+      return NextResponse.json({
+        ghostFillImageDataUrl: `data:${outMime};base64,${vision.output_image.data}`,
+        model: "gemini-nano-banana-3",
+      });
+    }
+
+    const annotations = sanitizeChecklistForStorage(parseAnnotationsJson(vision.output_text || "")).sanitized;
     if (annotations.length === 0) {
       throw new Error("Could not detect form boxes for Ghost-Fill overlay");
     }

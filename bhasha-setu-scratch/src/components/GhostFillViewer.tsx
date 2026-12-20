@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sparkles, Wand2, Maximize2, X, Printer, SlidersHorizontal } from "lucide-react";
+import { Wand2, Maximize2, X, Printer, SlidersHorizontal, RefreshCw } from "lucide-react";
 import type { LanguageCode } from "@/lib/types";
 
 interface GhostFillViewerProps {
@@ -26,42 +26,31 @@ export function GhostFillViewer({
 
   useEffect(() => {
     if (!zoomOpen) return;
-
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setZoomOpen(false);
-      }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomOpen(false);
     };
-    window.addEventListener("keydown", handleKeyDown);
-
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, [zoomOpen]);
 
   const title =
     language === "mr"
-      ? "घोस्ट-फिल व्हिज्युअल कॉपी गाईड (कुठे काय लिहावे)"
+      ? "कुठे काय लिहावे — व्हिज्युअल कॉपी गाईड"
       : language === "hi"
-        ? "घोस्ट-फिल विज़ुअल कॉपी गाइड (कहाँ क्या लिखें)"
-        : "Ghost-Fill Visual Copy Guide (Where to Write)";
+        ? "कहाँ क्या लिखें — विज़ुअल कॉपी गाइड"
+        : "Visual Copy Guide (Ghost-Fill)";
 
   const subtitle =
     language === "mr"
-      ? "निळ्या पेनाने अचूक बॉक्समध्ये उत्तरे, लाल बॉक्समध्ये लपलेले धोके, हिरव्या वर्तुळात सहीची जागा"
+      ? "निळ्या अक्षरांत उत्तरे • लाल चौकटीत धोकादायक नियम • हिरव्या चौकटीत सहीची जागा"
       : language === "hi"
-        ? "नीले पेन से सही बॉक्स में उत्तर, लाल बॉक्स में छिपे जोखिम, हरे घेरे में हस्ताक्षर की जगह"
-        : "Blue-pen BLOCK LETTERS inside exact boxes • Red hazard alerts • Green sign targets";
-
-  const handleSliderChange = (rawValue: string) => {
-    const num = Number(rawValue);
-    if (!Number.isFinite(num)) return;
-    setSliderPos(Math.min(100, Math.max(0, num)));
-  };
+        ? "नीले अक्षरों में उत्तर • लाल बॉक्स में जोखिम शर्तें • हरे बॉक्स में हस्ताक्षर"
+        : "Blue ink inside boxes to copy • Red boxes on risky clauses • Green targets for signatures";
 
   const handlePrint = () => {
     if (typeof window !== "undefined" && typeof window.print === "function") {
@@ -70,23 +59,23 @@ export function GhostFillViewer({
   };
 
   return (
-    <section className="rounded-3xl bg-slate-900/90 border border-orange-500/30 p-4 shadow-xl">
-      <div className="flex items-start justify-between gap-3 mb-3">
+    <section className="rounded-3xl bg-white border border-[#E6DDD0] p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/15 border border-orange-400/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-300 mb-1.5">
-            <Sparkles className="h-3 w-3" />
-            Nano Banana 3 • Visual Overlay
-          </div>
-          <h2 className="text-base font-bold text-white leading-snug">{title}</h2>
-          <p className="text-xs text-slate-300 mt-0.5">{subtitle}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#C2410C] mb-1">
+            Visual Form Overlay
+          </p>
+          <h2 className="text-lg font-bold text-[#1C1917] leading-snug">{title}</h2>
+          <p className="text-xs text-[#57534E] mt-0.5">{subtitle}</p>
         </div>
+
         {ghostFillImage && (
           <div className="flex items-center gap-1.5 shrink-0 print:hidden">
             <button
               type="button"
               onClick={() => setZoomOpen(true)}
-              aria-label="Fullscreen Ghost-Fill"
-              className="rounded-xl bg-white/10 p-2 text-white hover:bg-white/20"
+              aria-label="Zoom Copy Guide"
+              className="rounded-xl bg-[#FAF7F2] border border-[#E6DDD0] p-2 text-[#44403C] hover:bg-[#F3EDE3]"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
@@ -94,7 +83,7 @@ export function GhostFillViewer({
               type="button"
               onClick={handlePrint}
               aria-label="Print Guide"
-              className="rounded-xl bg-white/10 p-2 text-white hover:bg-white/20"
+              className="rounded-xl bg-[#FAF7F2] border border-[#E6DDD0] p-2 text-[#44403C] hover:bg-[#F3EDE3]"
             >
               <Printer className="h-4 w-4" />
             </button>
@@ -103,12 +92,12 @@ export function GhostFillViewer({
       </div>
 
       {ghostFillImage && originalImage ? (
-        <div className="space-y-2.5">
-          <div className="relative w-full aspect-[3/4] overflow-hidden rounded-2xl border border-white/15 bg-slate-950 select-none">
+        <div className="space-y-3">
+          <div className="relative w-full aspect-[3/4] overflow-hidden rounded-2xl border border-[#E6DDD0] bg-[#FAF7F2] select-none">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={originalImage}
-              alt="Original blank physical form"
+              alt="Original blank paper form"
               className="absolute inset-0 h-full w-full object-contain bg-white"
             />
             <div
@@ -118,25 +107,25 @@ export function GhostFillViewer({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={ghostFillImage}
-                alt="Ghost-Fill Visual Copy Guide"
+                alt="Annotated Ghost-Fill Visual Copy Guide"
                 className="h-full w-full object-contain bg-white"
               />
             </div>
 
             <div
-              className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-orange-400 shadow-[0_0_12px_rgba(251,146,60,0.9)] print:hidden"
+              className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-[#C2410C] print:hidden"
               style={{ left: `${sliderPos}%` }}
             >
-              <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-orange-500 text-white shadow-lg border-2 border-white">
+              <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-[#C2410C] text-white shadow-md border-2 border-white">
                 <SlidersHorizontal className="h-4 w-4" />
               </div>
             </div>
 
-            <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-full bg-orange-600/90 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
-              Ghost-Fill Guide
+            <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-[#C2410C] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+              Copy Guide
             </span>
-            <span className="pointer-events-none absolute right-2.5 top-2.5 rounded-full bg-slate-900/85 px-2.5 py-0.5 text-[10px] font-bold text-slate-200 shadow print:hidden">
-              Original Blank
+            <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-[#1C1917]/85 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm print:hidden">
+              Original Form
             </span>
 
             <input
@@ -144,56 +133,43 @@ export function GhostFillViewer({
               min={0}
               max={100}
               value={sliderPos}
-              onChange={(e) => handleSliderChange(e.target.value)}
-              aria-label="Slide to compare Original Form and Ghost-Fill Visual Copy Guide"
+              onChange={(e) => setSliderPos(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+              aria-label="Drag to compare Blank Form and Copy Guide"
               className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 touch-none print:hidden"
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-slate-300 print:hidden">
-            <span>👈 Slide to compare Blank Form vs. Ghost-Fill</span>
+          <div className="flex items-center justify-between text-xs text-[#57534E] print:hidden">
+            <span>Drag the handle to compare original paper vs. filled guide</span>
             <button
               type="button"
               onClick={onGenerate}
               disabled={generating}
-              className="font-semibold text-orange-300 hover:text-orange-200 disabled:opacity-50"
+              className="inline-flex items-center gap-1 font-semibold text-[#C2410C] hover:underline disabled:opacity-50"
             >
-              {generating ? "Updating..." : "Regenerate"}
+              <RefreshCw className="h-3.5 w-3.5" />
+              {generating ? "Updating..." : "Refresh"}
             </button>
           </div>
         </div>
       ) : ghostFillImage ? (
-        <div className="space-y-2.5">
-          <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-white">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={ghostFillImage}
-              alt="Ghost-Fill Visual Copy Guide"
-              className="w-full h-auto object-contain"
-            />
-          </div>
-          {originalImage && (
-            <div className="flex justify-end print:hidden">
-              <button
-                type="button"
-                onClick={onGenerate}
-                disabled={generating}
-                className="text-[11px] font-semibold text-orange-300 hover:text-orange-200 disabled:opacity-50"
-              >
-                {generating ? "Updating..." : "Regenerate"}
-              </button>
-            </div>
-          )}
+        <div className="overflow-hidden rounded-2xl border border-[#E6DDD0] bg-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ghostFillImage}
+            alt="Visual Copy Guide"
+            className="w-full h-auto object-contain"
+          />
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-orange-400/35 bg-slate-950/70 p-4 text-center space-y-3">
+        <div className="rounded-2xl border border-dashed border-[#D6CCC0] bg-[#FAF7F2] p-5 text-center space-y-3">
           {originalImage && (
-            <div className="mx-auto max-h-48 overflow-hidden rounded-xl border border-white/10 opacity-85">
+            <div className="mx-auto max-h-56 overflow-hidden rounded-xl border border-[#E6DDD0] bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={originalImage}
-                alt="Captured form preview"
-                className="mx-auto max-h-48 object-contain"
+                alt="Captured physical form"
+                className="mx-auto max-h-56 object-contain"
               />
             </div>
           )}
@@ -201,25 +177,25 @@ export function GhostFillViewer({
             type="button"
             onClick={onGenerate}
             disabled={generating || !originalImage}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-orange-500/25 transition hover:brightness-110 disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#C2410C] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#9A3412] disabled:opacity-50"
           >
             {generating ? (
               <>
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                 {language === "mr"
-                  ? "Nano Banana 3 घोस्ट-फिल तयार करत आहे (~8 सेकंद)..."
+                  ? "व्हिज्युअल कॉपी गाईड तयार करत आहोत..."
                   : language === "hi"
-                    ? "Nano Banana 3 घोस्ट-फिल तैयार हो रहा है (~8 सेकंड)..."
-                    : "Generating Ghost-Fill Visual Copy Guide (~8s)..."}
+                    ? "विज़ुअल कॉपी गाइड तैयार हो रहा है..."
+                    : "Preparing Visual Copy Guide..."}
               </>
             ) : (
               <>
                 <Wand2 className="h-4 w-4" />
                 {language === "mr"
-                  ? "कुठे काय लिहावे दाखवा (Generate Ghost-Fill)"
+                  ? "कुठे काय लिहावे ते फॉर्मवर दाखवा"
                   : language === "hi"
-                    ? "कहाँ क्या लिखें दिखाएं (Generate Ghost-Fill)"
-                    : "Show Me Where to Write (Generate Ghost-Fill)"}
+                    ? "कहाँ क्या लिखें फॉर्म पर दिखाएं"
+                    : "Show Where to Write on Form"}
               </>
             )}
           </button>
@@ -227,7 +203,7 @@ export function GhostFillViewer({
       )}
 
       {error && (
-        <p role="alert" className="mt-2.5 text-center text-xs text-red-300">
+        <p role="alert" className="mt-2.5 text-center text-xs text-[#B91C1C] font-medium">
           {error}
         </p>
       )}
@@ -236,23 +212,23 @@ export function GhostFillViewer({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Ghost-Fill Copy Guide Fullscreen Preview"
-          className="fixed inset-0 z-50 flex flex-col bg-black/95 p-4 print:hidden"
+          aria-label="Visual Copy Guide Full View"
+          className="fixed inset-0 z-50 flex flex-col bg-[#1C1917]/90 p-4 backdrop-blur-sm print:hidden"
         >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-bold text-white">Ghost-Fill Copy Guide (Zoom)</span>
+          <div className="mx-auto w-full max-w-3xl flex items-center justify-between mb-3">
+            <span className="text-sm font-bold text-white">Visual Copy Guide — Full View</span>
             <button
               type="button"
-              aria-label="Close fullscreen preview"
+              aria-label="Close full view"
               onClick={() => setZoomOpen(false)}
               className="rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
-          <div className="flex-1 overflow-auto rounded-2xl bg-white p-2">
+          <div className="mx-auto w-full max-w-3xl flex-1 overflow-auto rounded-2xl bg-white p-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={ghostFillImage} alt="Zoomed Ghost-Fill guide" className="w-full h-auto" />
+            <img src={ghostFillImage} alt="Full size copy guide" className="w-full h-auto" />
           </div>
         </div>
       )}

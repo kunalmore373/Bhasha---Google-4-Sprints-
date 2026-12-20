@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Noto_Sans_Devanagari } from "next/font/google";
+import { Plus_Jakarta_Sans, Noto_Sans_Devanagari, JetBrains_Mono } from "next/font/google";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
 import "./globals.css";
 
@@ -13,18 +13,25 @@ const jakarta = Plus_Jakarta_Sans({
 const devanagari = Noto_Sans_Devanagari({
   subsets: ["devanagari"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-devanagari",
+  variable: "--font-devanagari-loaded",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Bhasha-Setu 2.0 — Real-Time Vernacular Paperwork Guardian",
+  title: "Bhasha-Setu 2.0 (भाषा-सेतू) — Vernacular Paperwork Guardian",
   description:
-    "Point your smartphone camera at any Indian paper form and speak in Marathi, Hindi, or Hinglish. Proactive voice guidance, calibrated Trap Shield, and Ghost-Fill visual copy guide.",
+    "Point your smartphone camera or webcam at any Indian paper form and speak in Marathi, Hindi, or Hinglish. Proactive voice guidance, calibrated Trap Shield, and Ghost-Fill visual copy guide.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "Bhasha-Setu",
   },
 };
@@ -32,9 +39,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#090D16",
+  themeColor: "#FFFBF5",
 };
 
 export default function RootLayout({
@@ -43,8 +49,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${devanagari.variable}`}>
-      <body className="min-h-dvh bg-[#090D16] text-slate-50 antialiased">
+    <html
+      lang="en"
+      className={`${jakarta.variable} ${devanagari.variable} ${jetbrainsMono.variable} scroll-smooth`}
+    >
+      <head>
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        />
+      </head>
+      <body className="min-h-dvh bg-surface text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
         <ServiceWorkerRegistrar />
         {children}
       </body>

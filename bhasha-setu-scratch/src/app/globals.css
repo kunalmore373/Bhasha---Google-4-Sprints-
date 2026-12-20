@@ -1,17 +1,238 @@
 @import "tailwindcss";
 
+@theme {
+  /* Stitch Warm Futuristic Color System */
+  --color-primary: #c2410c;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #ffede7;
+  --color-on-primary-container: #5a1c00;
+  --color-saffron-tangerine: #ea580c;
+  --color-amber-glow: #f59e0b;
+  --color-secondary: #0f766e;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #ecfdf5;
+  --color-on-secondary-container: #003733;
+  --color-tertiary: #1d4ed8;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #ebf1ff;
+  --color-on-tertiary-container: #00315d;
+  --color-error: #dc2626;
+  --color-on-error: #ffffff;
+  --color-error-container: #fef2f2;
+  --color-on-error-container: #690005;
+  --color-surface: #fffbf5;
+  --color-surface-linen: #fdf6ec;
+  --color-surface-container-low: #f7efe4;
+  --color-surface-container: #ffffff;
+  --color-surface-container-high: #f7efeb;
+  --color-on-surface: #1c1917;
+  --color-on-surface-variant: #57534e;
+  --color-outline: #eadfd2;
+  --color-outline-variant: #ccc5c2;
+  --color-camera-obsidian: #141210;
+  --color-on-camera-obsidian: #fffbf5;
+
+  /* Stitch Font Families */
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-headline: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-title: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-body: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-devanagari: var(--font-devanagari-loaded), "Noto Sans Devanagari", sans-serif;
+  --font-label: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
+
+  /* Stitch Typography Scale */
+  --text-display-lg: 52px;
+  --text-display-lg--line-height: 58px;
+  --text-display-lg--letter-spacing: -1.2px;
+  --text-display-lg--font-weight: 800;
+
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 38px;
+  --text-display-lg-mobile--letter-spacing: -0.6px;
+  --text-display-lg-mobile--font-weight: 800;
+
+  --text-headline-lg: 34px;
+  --text-headline-lg--line-height: 42px;
+  --text-headline-lg--letter-spacing: -0.5px;
+  --text-headline-lg--font-weight: 700;
+
+  --text-headline-lg-mobile: 24px;
+  --text-headline-lg-mobile--line-height: 30px;
+  --text-headline-lg-mobile--letter-spacing: -0.3px;
+  --text-headline-lg-mobile--font-weight: 700;
+
+  --text-headline-md: 22px;
+  --text-headline-md--line-height: 28px;
+  --text-headline-md--letter-spacing: -0.2px;
+  --text-headline-md--font-weight: 700;
+
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-lg--letter-spacing: 0px;
+  --text-title-lg--font-weight: 600;
+
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 25px;
+  --text-body-lg--letter-spacing: 0px;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 14px;
+  --text-body-md--line-height: 21px;
+  --text-body-md--letter-spacing: 0px;
+  --text-body-md--font-weight: 400;
+
+  --text-devanagari-lg: 18px;
+  --text-devanagari-lg--line-height: 28px;
+  --text-devanagari-lg--letter-spacing: 0px;
+  --text-devanagari-lg--font-weight: 600;
+
+  --text-devanagari-md: 15px;
+  --text-devanagari-md--line-height: 24px;
+  --text-devanagari-md--letter-spacing: 0px;
+  --text-devanagari-md--font-weight: 500;
+
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--font-weight: 600;
+
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.3px;
+  --text-label-sm--font-weight: 600;
+
+  --text-mono-md: 14px;
+  --text-mono-md--line-height: 20px;
+  --text-mono-md--letter-spacing: 0.4px;
+  --text-mono-md--font-weight: 600;
+
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--letter-spacing: 0.3px;
+  --text-mono-sm--font-weight: 500;
+
+  /* Stitch Spacing Extensions */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 56px;
+  --spacing-page-margin: 24px;
+}
+
 :root {
-  --background: #090d16;
-  --foreground: #f8fafc;
+  --background: #fffbf5;
+  --foreground: #1c1917;
 }
 
 html,
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-jakarta), var(--font-devanagari), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-jakarta), var(--font-devanagari-loaded), system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+@keyframes orbDrift {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(18px, -14px) scale(1.06);
+  }
+}
+
+.ambient-orb {
+  animation: orbDrift 6s ease-in-out infinite;
+  background: radial-gradient(
+    circle,
+    rgba(245, 158, 11, 0.18) 0%,
+    rgba(234, 88, 12, 0.08) 45%,
+    rgba(255, 251, 245, 0) 75%
+  );
+}
+
+@keyframes scanSweep {
+  0%,
+  100% {
+    transform: translateY(0%);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(340px);
+    opacity: 1;
+  }
+}
+
+.laser-sweep {
+  animation: scanSweep 3.2s ease-in-out infinite;
+}
+
+@keyframes waveBar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.wave-bar {
+  animation: waveBar 0.9s ease-in-out infinite;
+  transform-origin: center;
+}
+.wave-bar:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.wave-bar:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.wave-bar:nth-child(4) {
+  animation-delay: 0.45s;
+}
+.wave-bar:nth-child(5) {
+  animation-delay: 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb,
+  .laser-sweep,
+  .wave-bar {
+    animation: none;
+  }
+}
+
+.warm-shadow {
+  box-shadow:
+    0 16px 40px -12px rgba(234, 88, 12, 0.12),
+    0 4px 12px -2px rgba(28, 25, 23, 0.04);
+}
+
+.duration-state-change {
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.duration-surface-enter {
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media print {

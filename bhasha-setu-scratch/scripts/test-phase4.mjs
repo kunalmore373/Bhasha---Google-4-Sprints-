@@ -279,7 +279,7 @@ test("POST /api/ghost-fill: redacts PII before prompt construction and returns P
   setGenAIClientForTesting({
     interactions: {
       create: async (req) => {
-        capturedPrompt = req.input[0].text;
+        capturedPrompt = req.input.find((p) => p.type === "text")?.text || "";
         return {
           output_image: {
             data: "iVBORw0KGgoAAAANSUhEUg==",

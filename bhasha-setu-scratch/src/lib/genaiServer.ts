@@ -8,6 +8,10 @@ export function setGenAIClientForTesting(client: GoogleGenAI | null): void {
   testClientOverride = client;
 }
 
+export function isUsingTestClient(): boolean {
+  return testClientOverride !== null;
+}
+
 export function getGenAIClient(): GoogleGenAI {
   if (testClientOverride) {
     return testClientOverride;
