@@ -125,6 +125,9 @@
 :root {
   --background: #fffbf5;
   --foreground: #1c1917;
+  --font-jakarta: "Plus Jakarta Sans";
+  --font-devanagari-loaded: "Noto Sans Devanagari";
+  --font-jetbrains-mono: "JetBrains Mono";
 }
 
 html,
